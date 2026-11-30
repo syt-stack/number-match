@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>炫彩數字消消樂 | Chroma Number Match</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!-- 動態極光背景光暈 -->
+  <div class="aurora-bg" aria-hidden="true">
+    <div class="orb orb-1"></div>
+    <div class="orb orb-2"></div>
+    <div class="orb orb-3"></div>
+  </div>
+
+  <!-- 遊戲內消除粒子 / 光束特效畫布 -->
+  <canvas id="fx-canvas" aria-hidden="true"></canvas>
+
+  <!-- 全螢幕通關煙火畫布 -->
+  <canvas id="fireworks-canvas" aria-hidden="true"></canvas>
+
+  <div id="app" class="app-shell">
+    <!-- 頂部 HUD 資訊列 -->
+    <header class="hud-header">
+      <div class="hud-brand">
+        <span class="brand-badge" id="level-badge">LV.1 / 5</span>
+        <h1 class="brand-title">炫彩數字消消樂</h1>
+      </div>
+
+      <div class="hud-stats">
+        <div class="stat-pill">
+          <span class="stat-label">分數</span>
+          <span class="stat-value" id="score-value">0</span>
+        </div>
+        <div class="stat-pill">
+          <span class="stat-label">最高</span>
+          <span class="stat-value" id="best-value">0</span>
+        </div>
+        <div class="stat-pill combo-pill" id="combo-pill">
+          <span class="stat-label">連擊</span>
+          <span class="stat-value" id="combo-value">x1</span>
+        </div>
+      </div>
+
+      <div class="hud-actions">
+        <button type="button" class="icon-btn" id="sound-btn" aria-label="切換音效" title="切換音效">
+          <span id="sound-icon">🔊</span>
+        </button>
+        <button type="button" class="icon-btn" id="restart-btn" aria-label="重新開始本關" title="重新開始本關">
+          <span>↺</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- 關卡進度條與規則提示列 -->
+    <section class="rule-bar" aria-label="關卡規則與進度">
+      <div class="level-track" id="level-track" aria-label="關卡進度">
+        <!-- JS 動態生成 5 顆關卡節點 -->
+      </div>
+      <div class="rule-badge" id="rule-text">規則：相同數字 或 相加 = 10</div>
+      <div class="remain-badge">剩餘配對：<strong id="pairs-left">8</strong></div>
+    </section>
+
+    <!-- 核心遊戲棋盤區 -->
+    <main class="board-stage">
+      <div class="board-frame" id="board-frame">
+        <div class="number-grid" id="number-grid" role="grid" aria-label="數字消除棋盤"></div>
+      </div>
+      <!-- 浮動得分文字容器 -->
+      <div class="floating-layer" id="floating-layer" aria-hidden="true"></div>
+    </main>
+
+    <!-- 底部輔助道具列 -->
+    <footer class="controls-footer">
+      <button type="button" class="tool-btn hint-btn" id="hint-btn">
+        <span class="tool-icon">✨</span>
+        <span>提示配對</span>
+        <span class="tool-count" id="hint-count">3</span>
+      </button>
+      <button type="button" class="tool-btn shuffle-btn" id="shuffle-btn">
+        <span class="tool-icon">🔀</span>
+        <span>炫彩洗牌</span>
+        <span class="tool-count" id="shuffle-count">3</span>
+      </button>
+    </footer>
+  </div>
+
+  <!-- 開場與說明彈窗 -->
+  <div class="overlay active" id="start-overlay" role="dialog" aria-modal="true" aria-labelledby="start-title">
+    <div class="modal-card start-card">
+      <div class="modal-glow" aria-hidden="true"></div>
+      <div class="eyebrow-tag">5 STAGES • CHROMATIC PUZZLE</div>
+      <h2 id="start-title" class="modal-title rainbow-text">炫彩數字消消樂</h2>
+      <p class="modal-desc">
+        挑戰 5 個逐步進階的數字維度！從個位數一路解鎖到四位數，每次通關都會施放更華麗的專屬高空煙火秀。
+      </p>
+      <ul class="level-preview-list">
+        <li><span class="lvl-tag c1">LV.1</span> 個位數（1~9）— 同數或湊 <strong>10</strong></li>
+        <li><span class="lvl-tag c2">LV.2</span> 二位數初階 — 同數或湊 <strong>50</strong></li>
+        <li><span class="lvl-tag c3">LV.3</span> 二位數全段 — 同數或湊 <strong>100</strong></li>
+        <li><span class="lvl-tag c4">LV.4</span> 三位數挑戰 — 同數或湊 <strong>1,000</strong></li>
+        <li><span class="lvl-tag c5">LV.5</span> 四位數大師 — 同數或湊 <strong>10,000</strong></li>
+      </ul>
+      <button type="button" class="primary-btn" id="start-game-btn">開始第 1 關</button>
+    </div>
+  </div>
+
+  <!-- 關卡切換 / 通關煙火慶祝彈窗 -->
+  <div class="overlay fireworks-mode" id="clear-overlay" role="dialog" aria-modal="true" aria-labelledby="clear-title">
+    <div class="modal-card clear-card" id="clear-card">
+      <div class="firework-rank-badge" id="clear-rank-badge">STAGE 1 CLEAR</div>
+      <h2 id="clear-title" class="modal-title rainbow-text">第 1 關通關！</h2>
+      <p class="modal-desc" id="clear-desc">初綻星火正在為你點亮夜空！</p>
+      <div class="clear-stats">
+        <div class="clear-stat-item">
+          <span>本關得分</span>
+          <strong id="clear-level-score">0</strong>
+        </div>
+        <div class="clear-stat-item">
+          <span>累計總分</span>
+          <strong id="clear-total-score">0</strong>
+        </div>
+        <div class="clear-stat-item">
+          <span>煙火華麗度</span>
+          <strong id="clear-firework-tier">★☆☆☆☆</strong>
+        </div>
+      </div>
+      <p class="tap-sky-tip">💡 點擊畫面任意空白處可額外施放煙火！</p>
+      <div class="modal-actions">
+        <button type="button" class="primary-btn" id="next-level-btn">進入第 2 關</button>
+        <button type="button" class="secondary-btn hidden" id="play-again-btn">從第 1 關重玩</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="game.js"></script>
+</body>
+</html>
